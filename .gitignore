@@ -1,0 +1,5 @@
+app
+*.txt
+main
+.vscode/tasks.json
+build/*
