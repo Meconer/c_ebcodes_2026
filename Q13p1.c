@@ -6,7 +6,8 @@
 typedef enum
 {
     DIR_CW,
-    DIR_CCW
+    DIR_CCW,
+    DIR_STOPPED
 } Dir;
 
 typedef struct
@@ -15,7 +16,7 @@ typedef struct
     Dir dir[3];
     int current[3];
     int move[3];
-} Input;
+} PortalClock;
 
 typedef struct
 {
@@ -57,7 +58,7 @@ static int parse_dirs(const char *spec, Dir out[3])
     return tok ? -1 : 0;
 }
 
-static int parse_input(const char *path, Input *out)
+static int parse_input(const char *path, PortalClock *out)
 {
     FILE *fp = fopen(path, "r");
     if (!fp)
@@ -103,7 +104,7 @@ static int parse_input(const char *path, Input *out)
     return (seen == 0xF) ? 0 : -1;
 }
 
-int had_meeting(int bef1, int bef2, int aft1, int aft2, int common)
+int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, Dir dir_2)
 {
     while (bef1 < 0 || aft1 < 0)
     {
@@ -115,16 +116,60 @@ int had_meeting(int bef1, int bef2, int aft1, int aft2, int common)
         bef2 += common;
         aft2 += common;
     }
-    if (bef1 < bef2 && aft1 > aft2)
+    if (bef1 % common == bef2 % common)
     {
-        return 1;
+        return 0;
     }
+    if (dir_1 == DIR_CW)
+    {
+        if (dir_2 == DIR_CCW)
+        {
+            if (bef1 < bef2 && aft1 > aft2 ||
+                bef1 > bef2 && aft1 < aft2)
+            {
+                return 1;
+            }
+        }
+        else
+        {
+            // dir_2 == DIR_CW
+            if (bef1 < bef2 && aft1 > aft2 ||
+                bef1 > bef2 && aft1 < aft2)
+            {
+                return 1;
+            }
+        }
+    }
+    else
+    {
+        // dir_1 == DIR_CCW
+        if (dir_2 == DIR_CCW)
+        {
+            if (bef1 < bef2 && aft1 > aft2 ||
+                bef1 > bef2 && aft1 < aft2)
+            {
+                return 1;
+            }
+        }
+        else
+        {
+            // dir_2 == DIR_CW
+            if (bef1 < bef2 && aft1 > aft2 ||
+                bef1 > bef2 && aft1 < aft2)
+            {
+                return 1;
+            }
+        }
+    }
+    if (aft1 % common == aft2 % common)
+        return 1;
+
     return 0;
 }
 
 int main(void)
 {
-    Input input = {0};
+    PortalClock input = {0};
     parse_input("input.txt", &input);
     Clock clocks[3] = {0};
     for (int i = 0; i < 3; i++)
@@ -160,8 +205,18 @@ int main(void)
             if (clocks[i].move > 0)
             {
                 moves_left = 1;
-                next[i] += (clocks[i].dir == DIR_CW) ? clocks[i].hand : -clocks[i].hand;
+                int delta = (clocks[i].dir == DIR_CW) ? clocks[i].hand : -clocks[i].hand;
+                next[i] = clocks[i].current + delta;
             }
+            else
+            {
+                clocks[i].dir = DIR_STOPPED;
+                next[i] = clocks[i].current;
+            }
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            printf("Clock %d - %d -> %d\n", i, clocks[i].current, next[i]);
         }
         for (int i = 0; i < 2; i++)
         {
@@ -172,9 +227,15 @@ int main(void)
                 int before2 = clocks[j].current;
                 int after1 = next[i];
                 int after2 = next[j];
-                meetings = meetings + had_meeting(before1, before2, after1, after2, common_d);
+                int meeting = had_meeting(before1, before2, after1, after2, common_d, clocks[i].dir, clocks[j].dir);
+                if (meeting > 0)
+                {
+                    printf("Meeting %d and %d\n", i, j);
+                    meetings += meeting;
+                }
             }
         }
+        printf("\n");
         for (int i = 0; i < 3; i++)
         {
             clocks[i].current = (next[i] + common_d) % common_d;
