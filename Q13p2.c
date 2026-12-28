@@ -199,9 +199,9 @@ int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, D
 int main(void)
 {
     const char *path = "test_input.txt";
-    size_t count = 0;
+    size_t clock_count = 0;
 
-    Clock *clocks = parse_sections(path, &count);
+    Clock *clocks = parse_sections(path, &clock_count);
 
     if (!clocks)
     {
@@ -209,97 +209,91 @@ int main(void)
         return 1;
     }
 
-    for (size_t idx = 0; idx < count; idx++)
-    {
-        Clock *s = &clocks[idx];
+    // for (size_t idx = 0; idx < clock_count; idx++)
+    // {
+    //     Clock *s = &clocks[idx];
 
-        for (size_t j = 0; j < 3; j++)
+    //     for (size_t j = 0; j < 3; j++)
+    //     {
+    //         const char *d = (s->hand_states[j].dir == DIR_CW) ? "CW" : "CCW";
+    //         printf("  hjul %zu: hand=%d dir=%s cur=%d move=%d\n",
+    //                j, s->hand_states[j].hand, d, s->hand_states[j].current, s->hand_states[j].move);
+    //     }
+    // }
+
+    for (size_t idx = 0; idx < clock_count; idx++)
+    {
+
+        int common_d = 1;
+        for (int i = 0; i < 3; i++)
         {
-            const char *d = (s->hand_states[j].dir == DIR_CW) ? "CW" : "CCW";
-            printf("  hjul %zu: hand=%d dir=%s cur=%d move=%d\n",
-                   j, s->hand_states[j].hand, d, s->hand_states[j].current, s->hand_states[j].move);
+            common_d *= clocks[idx].hand_states[i].hand;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            clocks[idx].hand_states[i].current = clocks[idx].hand_states[i].current * common_d / clocks[idx].hand_states[i].hand;
+            clocks[idx].hand_states[i].hand = common_d / clocks[idx].hand_states[i].hand;
+        }
+        int moves_left = 1;
+        int next[3] = {0};
+        for (int i = 0; i < 3; i++)
+        {
+            next[i] = clocks[idx].hand_states[i].current;
+        }
+        int meetings = 0;
+    }
+    while (moves_left)
+    {
+        moves_left = 0;
+        // Calculate next positions for each clock
+        for (int i = 0; i < 3; i++)
+        {
+            if (clocks[i].move > 0)
+            {
+                moves_left = 1;
+                int delta = (clocks[i].dir == DIR_CW) ? clocks[i].hand : -clocks[i].hand;
+                next[i] = clocks[i].current + delta;
+            }
+            else
+            {
+                clocks[i].dir = DIR_STOPPED;
+                next[i] = clocks[i].current;
+            }
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            printf("Clock %d - %d -> %d\n", i, clocks[i].current, next[i]);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            for (int j = i + 1; j < 3; j++)
+            {
+                // Find out if hands have been crossed
+                int before1 = clocks[i].current;
+                int before2 = clocks[j].current;
+                int after1 = next[i];
+                int after2 = next[j];
+                int meeting = had_meeting(before1, before2, after1, after2, common_d, clocks[i].dir, clocks[j].dir);
+                if (meeting > 0)
+                {
+                    printf("Meeting %d and %d\n", i, j);
+                    meetings += meeting;
+                }
+            }
+        }
+        printf("\n");
+        for (int i = 0; i < 3; i++)
+        {
+            clocks[i].current = (next[i] + common_d) % common_d;
+            if (clocks[i].move > 0)
+            {
+                clocks[i].move--;
+            }
         }
     }
 
-    // PortalClockSection input = {0};
-    // // parse_input("input.txt", &input);
-    // Clock clocks[3] = {0};
-    // for (int i = 0; i < 3; i++)
-    // {
-    //     clocks[i].hand = input.hands[i];
-    //     clocks[i].dir = input.dir[i];
-    //     clocks[i].current = input.current[i];
-    //     clocks[i].move = input.move[i];
-    // }
-    // int common_d = 1;
-    // for (int i = 0; i < 3; i++)
-    // {
-    //     common_d *= clocks[i].hand;
-    // }
-    // for (int i = 0; i < 3; i++)
-    // {
-    //     clocks[i].current = clocks[i].current * common_d / clocks[i].hand;
-    //     clocks[i].hand = common_d / clocks[i].hand;
-    // }
-    // int moves_left = 1;
-    // int next[3] = {0};
-    // for (int i = 0; i < 3; i++)
-    // {
-    //     next[i] = clocks[i].current;
-    // }
-    // int meetings = 0;
-    // while (moves_left)
-    // {
-    //     moves_left = 0;
-    //     // Calculate next positions for each clock
-    //     for (int i = 0; i < 3; i++)
-    //     {
-    //         if (clocks[i].move > 0)
-    //         {
-    //             moves_left = 1;
-    //             int delta = (clocks[i].dir == DIR_CW) ? clocks[i].hand : -clocks[i].hand;
-    //             next[i] = clocks[i].current + delta;
-    //         }
-    //         else
-    //         {
-    //             clocks[i].dir = DIR_STOPPED;
-    //             next[i] = clocks[i].current;
-    //         }
-    //     }
-    //     for (int i = 0; i < 3; i++)
-    //     {
-    //         printf("Clock %d - %d -> %d\n", i, clocks[i].current, next[i]);
-    //     }
-    //     for (int i = 0; i < 2; i++)
-    //     {
-    //         for (int j = i + 1; j < 3; j++)
-    //         {
-    //             // Find out if hands have been crossed
-    //             int before1 = clocks[i].current;
-    //             int before2 = clocks[j].current;
-    //             int after1 = next[i];
-    //             int after2 = next[j];
-    //             int meeting = had_meeting(before1, before2, after1, after2, common_d, clocks[i].dir, clocks[j].dir);
-    //             if (meeting > 0)
-    //             {
-    //                 printf("Meeting %d and %d\n", i, j);
-    //                 meetings += meeting;
-    //             }
-    //         }
-    //     }
-    //     printf("\n");
-    //     for (int i = 0; i < 3; i++)
-    //     {
-    //         clocks[i].current = (next[i] + common_d) % common_d;
-    //         if (clocks[i].move > 0)
-    //         {
-    //             clocks[i].move--;
-    //         }
-    //     }
-    // }
+    printf("Cal value: %d\n", meetings);
 
-    // printf("Cal value: %d\n", meetings);
-
-    // clock_list_free(&list);
+    clock_list_free(&list);
     return 0;
 }
