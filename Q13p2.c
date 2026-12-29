@@ -262,11 +262,12 @@ int calibrate(Clock *clock)
             }
         }
     }
+    return meetings;
 }
 
 int main(void)
 {
-    const char *path = "test_input.txt";
+    const char *path = "input.txt";
     size_t clock_count = 0;
 
     Clock *clocks = parse_sections(path, &clock_count);
@@ -277,41 +278,22 @@ int main(void)
         return 1;
     }
 
+    int sum = 0;
     for (size_t idx = 0; idx < clock_count; idx++)
     {
+        Clock *clock = &clocks[idx];
 
-        int common_d = 1;
-        for (int i = 0; i < 3; i++)
-        {
-            common_d *= clocks[idx].hand_states[i].hand;
-        }
-        for (int i = 0; i < 3; i++)
-        {
-            clocks[idx].hand_states[i].current = clocks[idx].hand_states[i].current * common_d / clocks[idx].hand_states[i].hand;
-            clocks[idx].hand_states[i].hand = common_d / clocks[idx].hand_states[i].hand;
-        }
-        int moves_left = 1;
-        int next[3] = {0};
-        for (int i = 0; i < 3; i++)
-        {
-            next[i] = clocks[idx].hand_states[i].current;
-        }
+        // for (size_t j = 0; j < 3; j++)
+        // {
+        //     const char *d = (s->hand_states[j].dir == DIR_CW) ? "CW" : "CCW";
+        //     printf("  hjul %zu: hand=%d dir=%s cur=%d move=%d\n",
+        //            j, s->hand_states[j].hand, d, s->hand_states[j].current, s->hand_states[j].move);
+        // }
+        int cal = calibrate(clock);
+        printf("Cal value: %d\n", cal);
+        sum += cal;
     }
-
-    for (size_t idx = 0; idx < clock_count; idx++)
-    {
-        Clock *s = &clocks[idx];
-
-        for (size_t j = 0; j < 3; j++)
-        {
-            const char *d = (s->hand_states[j].dir == DIR_CW) ? "CW" : "CCW";
-            printf("  hjul %zu: hand=%d dir=%s cur=%d move=%d\n",
-                   j, s->hand_states[j].hand, d, s->hand_states[j].current, s->hand_states[j].move);
-        }
-    }
-
-    // printf("Cal value: %d\n", meetings);
-
+    printf("Sum: %d\n", sum);
     // clock_list_free(&list);
     return 0;
 }
