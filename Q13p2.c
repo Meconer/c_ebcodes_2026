@@ -149,46 +149,10 @@ int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, D
     {
         return 0;
     }
-    if (dir_1 == DIR_CW)
+    if (bef1 < bef2 && aft1 > aft2 ||
+        bef1 > bef2 && aft1 < aft2)
     {
-        if (dir_2 == DIR_CCW)
-        {
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-        else
-        {
-            // dir_2 == DIR_CW
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-    }
-    else
-    {
-        // dir_1 == DIR_CCW
-        if (dir_2 == DIR_CCW)
-        {
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-        else
-        {
-            // dir_2 == DIR_CW
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
+        return 1;
     }
     if (aft1 % common == aft2 % common)
         return 1;
@@ -234,7 +198,7 @@ int calibrate(Clock *clock)
         }
         for (int i = 0; i < 3; i++)
         {
-            printf("Clock %d - %d -> %d\n", i, clock->hand_states[i].current, next[i]);
+            // printf("Clock %d - %d -> %d\n", i, clock->hand_states[i].current, next[i]);
         }
         for (int i = 0; i < 2; i++)
         {
@@ -248,7 +212,7 @@ int calibrate(Clock *clock)
                 int meeting = had_meeting(before1, before2, after1, after2, common_d, clock->hand_states[i].dir, clock->hand_states[j].dir);
                 if (meeting > 0)
                 {
-                    printf("Meeting %d and %d\n", i, j);
+                    // printf("Meeting %d and %d\n", i, j);
                     meetings += meeting;
                 }
             }
@@ -290,7 +254,7 @@ int main(void)
         //            j, s->hand_states[j].hand, d, s->hand_states[j].current, s->hand_states[j].move);
         // }
         int cal = calibrate(clock);
-        printf("Cal value: %d\n", cal);
+        // printf("Cal value: %d\n", cal);
         sum += cal;
     }
     printf("Sum: %d\n", sum);
