@@ -2,27 +2,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stddef.h>
 
-typedef enum
-{
-    DIR_CW,
-    DIR_CCW,
-    DIR_STOPPED
-} Dir;
-
-typedef struct
-{
-    int hand;
-    Dir dir;
-    int current;
-    int move;
-} HandState;
-
-typedef struct
-{
-    HandState hand_states[3];
-} Clock;
+#include "types.h"
+#include "hashset.h"
 
 static void strip_eol(char *s)
 {
@@ -133,7 +115,7 @@ static Clock *parse_sections(const char *path, size_t *out_count)
     return clocks;
 }
 
-int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, Dir dir_2)
+int had_meeting(int bef1, int bef2, int aft1, int aft2, int common)
 {
     while (bef1 < 0 || aft1 < 0)
     {
@@ -149,46 +131,10 @@ int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, D
     {
         return 0;
     }
-    if (dir_1 == DIR_CW)
+    if ((bef1 < bef2 && aft1 > aft2) ||
+        (bef1 > bef2 && aft1 < aft2))
     {
-        if (dir_2 == DIR_CCW)
-        {
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-        else
-        {
-            // dir_2 == DIR_CW
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-    }
-    else
-    {
-        // dir_1 == DIR_CCW
-        if (dir_2 == DIR_CCW)
-        {
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-        else
-        {
-            // dir_2 == DIR_CW
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
+        return 1;
     }
     if (aft1 % common == aft2 % common)
         return 1;
@@ -198,6 +144,9 @@ int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, D
 
 int calibrate(Clock *clock)
 {
+
+    StateSet seen = {0};
+    ClockState cur = {0};
 
     int common_d = 1;
     for (int i = 0; i < 3; i++)
@@ -209,11 +158,14 @@ int calibrate(Clock *clock)
         clock->hand_states[i].current = clock->hand_states[i].current * common_d / clock->hand_states[i].hand;
         clock->hand_states[i].hand = common_d / clock->hand_states[i].hand;
     }
+
+    size_t move_count = 0;
     int moves_left = 1;
     int meetings = 0;
     while (moves_left)
     {
         moves_left = 0;
+        move_count++;
         int next[3] = {0};
         // Calculate next positions for each clock
         for (int i = 0; i < 3; i++)
@@ -245,10 +197,10 @@ int calibrate(Clock *clock)
                 int before2 = clock->hand_states[j].current;
                 int after1 = next[i];
                 int after2 = next[j];
-                int meeting = had_meeting(before1, before2, after1, after2, common_d, clock->hand_states[i].dir, clock->hand_states[j].dir);
+                int meeting = had_meeting(before1, before2, after1, after2, common_d);
                 if (meeting > 0)
                 {
-                    printf("Meeting %d and %d\n", i, j);
+                    // printf("Meeting %d and %d\n", i, j);
                     meetings += meeting;
                 }
             }
@@ -260,8 +212,16 @@ int calibrate(Clock *clock)
             {
                 clock->hand_states[i].move--;
             }
+            cur.hands[i].current = clock->hand_states[i].current;
+            cur.hands[i].dir = clock->hand_states[i].dir;
+        }
+        if (!stateset_insert(&seen, &cur))
+        {
+            printf("Cycle found at %zu\n", move_count);
         }
     }
+    free(seen.slots);
+    free(seen.used);
     return meetings;
 }
 
@@ -283,12 +243,12 @@ int main(void)
     {
         Clock *clock = &clocks[idx];
 
-        // for (size_t j = 0; j < 3; j++)
-        // {
-        //     const char *d = (s->hand_states[j].dir == DIR_CW) ? "CW" : "CCW";
-        //     printf("  hjul %zu: hand=%d dir=%s cur=%d move=%d\n",
-        //            j, s->hand_states[j].hand, d, s->hand_states[j].current, s->hand_states[j].move);
-        // }
+        for (size_t j = 0; j < 3; j++)
+        {
+            const char *d = (clock->hand_states[j].dir == DIR_CW) ? "CW" : "CCW";
+            printf("  hjul %zu: hand=%d dir=%s cur=%d move=%d\n",
+                   j, clock->hand_states[j].hand, d, clock->hand_states[j].current, clock->hand_states[j].move);
+        }
         int cal = calibrate(clock);
         printf("Cal value: %d\n", cal);
         sum += cal;

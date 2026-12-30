@@ -133,7 +133,7 @@ static Clock *parse_sections(const char *path, size_t *out_count)
     return clocks;
 }
 
-int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, Dir dir_2)
+int had_meeting(int bef1, int bef2, int aft1, int aft2, int common)
 {
     while (bef1 < 0 || aft1 < 0)
     {
@@ -149,8 +149,8 @@ int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, D
     {
         return 0;
     }
-    if (bef1 < bef2 && aft1 > aft2 ||
-        bef1 > bef2 && aft1 < aft2)
+    if (((bef1 < bef2) && (aft1 > aft2)) ||
+        ((bef1 > bef2) && (aft1 < aft2)))
     {
         return 1;
     }
@@ -209,7 +209,7 @@ int calibrate(Clock *clock)
                 int before2 = clock->hand_states[j].current;
                 int after1 = next[i];
                 int after2 = next[j];
-                int meeting = had_meeting(before1, before2, after1, after2, common_d, clock->hand_states[i].dir, clock->hand_states[j].dir);
+                int meeting = had_meeting(before1, before2, after1, after2, common_d);
                 if (meeting > 0)
                 {
                     // printf("Meeting %d and %d\n", i, j);

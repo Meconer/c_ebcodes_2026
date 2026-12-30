@@ -104,7 +104,7 @@ static int parse_input(const char *path, PortalClock *out)
     return (seen == 0xF) ? 0 : -1;
 }
 
-int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, Dir dir_2)
+int had_meeting(int bef1, int bef2, int aft1, int aft2, int common)
 {
     while (bef1 < 0 || aft1 < 0)
     {
@@ -120,47 +120,12 @@ int had_meeting(int bef1, int bef2, int aft1, int aft2, int common, Dir dir_1, D
     {
         return 0;
     }
-    if (dir_1 == DIR_CW)
+    if ((bef1 < bef2 && aft1 > aft2) ||
+        (bef1 > bef2 && aft1 < aft2))
     {
-        if (dir_2 == DIR_CCW)
-        {
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-        else
-        {
-            // dir_2 == DIR_CW
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
+        return 1;
     }
-    else
-    {
-        // dir_1 == DIR_CCW
-        if (dir_2 == DIR_CCW)
-        {
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-        else
-        {
-            // dir_2 == DIR_CW
-            if (bef1 < bef2 && aft1 > aft2 ||
-                bef1 > bef2 && aft1 < aft2)
-            {
-                return 1;
-            }
-        }
-    }
+
     if (aft1 % common == aft2 % common)
         return 1;
 
@@ -227,7 +192,7 @@ int main(void)
                 int before2 = clocks[j].current;
                 int after1 = next[i];
                 int after2 = next[j];
-                int meeting = had_meeting(before1, before2, after1, after2, common_d, clocks[i].dir, clocks[j].dir);
+                int meeting = had_meeting(before1, before2, after1, after2, common_d);
                 if (meeting > 0)
                 {
                     printf("Meeting %d and %d\n", i, j);
