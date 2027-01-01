@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "types.h"
-#include "hashset.h"
+#include "hashmap.h"
 
 static void strip_eol(char *s)
 {
@@ -145,7 +145,7 @@ int had_meeting(int bef1, int bef2, int aft1, int aft2, int common)
 int calibrate(Clock *clock)
 {
 
-    StateSet seen = {0};
+    Entry seen = {0};
     ClockState cur = {0};
 
     int common_d = 1;
